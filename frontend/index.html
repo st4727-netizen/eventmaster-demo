@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EventMaster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#121212;--cd:#1d1d1d;--ln:#3a3a3a;--tx:#f3f3f3;--mu:#9b9b9b;--pu:#8b2cf5;--rd:#e5484d;--ok:#3ddc84}
+*{box-sizing:border-box;margin:0}
+body{background:#000;color:var(--tx);font:14px/1.4 Inter,system-ui,sans-serif;display:flex;justify-content:center}
+#app{width:100%;max-width:430px;min-height:100dvh;background:var(--bg);padding:18px 16px 90px}
+#nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;display:flex;background:#0c0c0c;border-top:1px solid #222;padding:8px 0 12px}
+#nav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mu);text-decoration:none;cursor:pointer}
+#nav a.on{color:#fff}#nav a.on svg{stroke:var(--pu)}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1{font-size:22px;font-weight:700;text-align:center;margin:26px 0 20px}
+h2{font-size:13px;font-weight:600;margin:18px 0 8px}
+.top{display:flex;justify-content:flex-end;min-height:30px}
+.sr{display:flex;align-items:center;gap:8px;background:#ececec;color:#222;border-radius:6px;padding:8px 10px;margin:8px 0 4px}
+.sr input{border:0;background:none;outline:0;flex:1;font:inherit;color:#222}
+.cd{background:var(--cd);border-radius:10px;padding:14px;margin-bottom:12px;display:grid;gap:7px}
+.cd>b{text-align:center;font-weight:600}
+.m{display:flex;gap:9px;align-items:center;font-size:13px}.m svg{width:16px;height:16px;color:var(--mu)}
+.ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:12px}
+.st{display:flex;align-items:center;gap:6px}.st button{width:24px;height:24px;border-radius:6px;border:1px solid var(--ln);background:none;color:var(--tx);font-size:15px;cursor:pointer}.st i{min-width:18px;text-align:center;font-style:normal}
+.fr{justify-content:flex-end}
+.btn{background:var(--pu);color:#fff;border:0;border-radius:999px;padding:6px 14px;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+.btn.red{background:var(--rd)}.btn.ghost{background:#333}.btn.big{padding:10px 26px;font-size:14px}
+.btn:disabled{opacity:.35;cursor:not-allowed}.btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pn{background:var(--cd);border-radius:12px;padding:22px 18px;display:grid;gap:16px}
+.pn label{font-size:13px;display:grid;gap:4px}
+.pn input,.pn textarea,.pn select{background:none;border:0;border-bottom:1px solid #777;color:var(--tx);padding:6px 0;font:inherit;outline:0;border-radius:0;color-scheme:dark}
+.pn select option{background:#222}
+.pn input:focus,.pn textarea:focus{border-color:var(--pu)}
+.ctr{display:flex;justify-content:center;margin-top:22px}
+.lk{text-align:center;margin-top:14px;font-size:12px}.lk a{color:var(--pu);cursor:pointer;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.stats div{background:var(--cd);border-radius:10px;padding:12px 6px;text-align:center;font-size:11px;color:var(--mu)}
+.stats b{display:block;font-size:26px;color:var(--tx)}
+.pr{text-align:center;color:var(--mu);font-size:12px;margin:34px 0 10px}
+.row2{display:grid;gap:6px;background:#eee;color:#222;border-radius:6px;padding:10px 12px}
+.ov{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:24px;z-index:9}
+.md{background:#111;border:1px solid #2a2a2a;border-radius:12px;padding:22px 20px;max-width:340px;width:100%;text-align:center;display:grid;gap:16px}
+.md p.er{color:#ff4d4f}.md p.ok{color:var(--ok)}.bs{display:flex;gap:10px;justify-content:center}
+.em{text-align:center;color:var(--mu);margin:40px 0}
+@media(prefers-reduced-motion:no-preference){.ov{animation:f .15s}@keyframes f{from{opacity:0}}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav" aria-label="Principal"></nav>
+<script>
+// En local (archivo o Live Server) usa localhost:3000; si lo sirve el backend (Render) usa su mismo dominio.
+// Si tu backend vive en otra URL, escríbela aquí en lugar de la expresión.
+const API_URL = (location.protocol === 'file:' || location.port === '5500') ? 'http://localhost:3000' : location.origin;
+
+const API = (() => { try { return localStorage.getItem('em_api') } catch (e) {} })() || API_URL;
+const $ = s => document.querySelector(s), app = $('#app');
+const S = { tk: null, role: null, ev: [], q: '', kind: 'home', seats: {} };
+const P = {
+  home: 'M3 11l9-8 9 8v10h-6v-6H9v6H3z', cal: 'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',
+  pin: 'M12 21s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12zM12 11a2 2 0 100-4 2 2 0 000 4',
+  usr: 'M17 20v-1a4 4 0 00-4-4H7a4 4 0 00-4 4v1M10 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7M21 20v-1a4 4 0 00-3-3.9M16 4.1a3.5 3.5 0 010 6.8',
+  tix: 'M3 7h18v3a2 2 0 000 4v3H3v-3a2 2 0 000-4z', me: 'M20 21v-1a5 5 0 00-5-5H9a5 5 0 00-5 5v1M12 11a4 4 0 100-8 4 4 0 000 8',
+  add: 'M4 4h16v16H4zM12 8v8M8 12h8', sr: 'M11 18a7 7 0 100-14 7 7 0 000 14M21 21l-5-5'
+};
+const ic = n => `<svg viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ord = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]) };
+const fmt = d => { d = new Date(d); const h = d.getHours(), m = d.getMinutes(); return `${d.toLocaleString('en-US', { month: 'long' })} ${ord(d.getDate())}, ${d.getFullYear()}, ${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}` };
+const go = h => { location.hash = h };
+
+// ---------- sesión ----------
+const dec = t => { try { return JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) } catch (e) { return null } };
+function setTk(t) {
+  const p = t && dec(t);
+  if (p && p.exp * 1000 < Date.now()) t = null;
+  S.tk = t; S.role = t ? dec(t)?.role : null;
+  try { t ? localStorage.setItem('em_tk', t) : localStorage.removeItem('em_tk') } catch (e) {}
+}
+try { setTk(localStorage.getItem('em_tk')) } catch (e) {}
+
+// ---------- API ----------
+async function api(p, m = 'GET', b) {
+  const h = { 'Content-Type': 'application/json' };
+  if (S.tk) h.Authorization = 'Bearer ' + S.tk;
+  let r;
+  try { r = await fetch(API + p, { method: m, headers: h, body: b ? JSON.stringify(b) : undefined }) }
+  catch (e) { throw { net: 1, message: `No se pudo conectar con el servidor (${API}). ¿Está encendido el backend?` } }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401 && S.tk && !p.includes('login')) { setTk(null); go('#/login') }
+    throw { status: r.status, message: d.message || 'Error' };
+  }
+  return d;
+}
+const ERR = {
+  'No capacity': 'No hay lugares suficientes para este evento.', 'Event not active': 'Este evento ya no está activo.',
+  'Event already exists': 'Ya existe un evento con ese nombre, fecha y lugar.', 'User already exists': 'Ya existe una cuenta con ese correo.',
+  'Admin already exists': 'Ya existe un admin con ese correo.', 'All fields are required': 'Por favor completa todos los campos.',
+  'Account not active': 'Tu cuenta no está activa.', 'Capacity cannot be less than reserved seats': 'La capacidad no puede ser menor a los lugares ya reservados.'
+};
+const msg = e => ERR[e.message] || e.message;
+const BAD = 'Error por favor verifica que la información sea completa y correcta';
+
+// ---------- modal ----------
+function modal(text, { color = '', btns = [['OK', true]] } = {}) {
+  return new Promise(res => {
+    const m = document.createElement('div'); m.className = 'ov'; m.setAttribute('role', 'dialog');
+    m.innerHTML = `<div class="md"><p class="${color}">${esc(text)}</p><div class="bs"></div></div>`;
+    btns.forEach(([t, v, c]) => {
+      const b = document.createElement('button'); b.className = 'btn ' + (c || ''); b.textContent = t;
+      b.onclick = () => { m.remove(); res(v) }; m.querySelector('.bs').append(b);
+    });
+    document.body.append(m); m.querySelector('button:last-child').focus();
+  });
+}
+const confirmM = t => modal(t, { color: 'er', btns: [['Cancelar', false, 'ghost'], ['Aceptar', true]] });
+
+// ---------- componentes ----------
+const meta = (i, t) => `<div class="m">${ic(i)}<span>${esc(t)}</span></div>`;
+const live = e => e.status === 'active' && new Date(e.date) >= new Date();
+function eventCard(e, mode) {
+  const left = e.status === 'cancelled' ? ' · Cancelled' : e.availableSeats <= 0 ? ' · Sold out' : ` · ${e.availableSeats} left`;
+  let x = '';
+  if (mode === 'user') {
+    const s = Math.min(S.seats[e._id] || 1, Math.max(e.availableSeats, 1)); S.seats[e._id] = s;
+    x = `<div class="ft"><span class="st">Seats: <button data-a="dec" data-id="${e._id}" aria-label="Menos">−</button><i id="s-${e._id}">${s}</i><button data-a="inc" data-id="${e._id}" aria-label="Más">+</button></span>
+    <button class="btn" data-a="res" data-id="${e._id}" ${live(e) && e.availableSeats > 0 ? '' : 'disabled'}>Reserve</button></div>`;
+  } else x = `<div class="ft fr"><button class="btn" data-a="edit" data-id="${e._id}">Edit</button><button class="btn red" data-a="del" data-id="${e._id}">Delete</button></div>`;
+  return `<div class="cd"><b>${esc(e.name)}</b>${meta('cal', fmt(e.date))}${meta('pin', e.location)}${meta('usr', Number(e.capacity).toLocaleString() + ' people' + left)}${x}</div>`;
+}
+function listHTML() {
+  const q = S.q.trim().toLowerCase();
+  const l = S.ev.filter(e => !q || (e.name + ' ' + e.location).toLowerCase().includes(q));
+  if (!l.length) return '<p class="em">No hay eventos para mostrar.</p>';
+  if (S.kind === 'events') return '<h2>All events</h2>' + l.map(e => eventCard(e, 'user')).join('');
+  const up = l.filter(live).slice(0, 1), ids = up.map(e => e._id), ot = l.filter(e => !ids.includes(e._id));
+  return (up.length ? '<h2>Upcoming events</h2>' + up.map(e => eventCard(e, 'user')).join('') : '') +
+    (ot.length ? '<h2>Other events</h2>' + ot.map(e => eventCard(e, 'user')).join('') : '');
+}
+const search = () => `<label class="sr">${ic('sr')}<input id="q" placeholder="Buscador" value="${esc(S.q)}" aria-label="Buscar eventos"></label>`;
+const field = (l, id, t = 'text', v = '', x = '') => `<label>${l}<input id="${id}" type="${t}" value="${esc(v)}" ${x}></label>`;
+
+// ---------- vistas ----------
+const V = {};
+V.home = V.events = async () => {
+  S.kind = location.hash.includes('events') ? 'events' : 'home';
+  S.ev = await api('/events/get-all-events');
+  const t = S.tk ? '' : `<div class="top"><button class="btn" data-h="#/login">Register / Login</button></div>`;
+  return t + search() + `<div id="lst">${listHTML()}</div>`;
+};
+V.login = async () => `<h1>Inicia sesión aquí</h1><form class="pn" id="f">${field('Email', 'em', 'email', '', 'autocomplete="username"')}${field('Password', 'pw', 'password', '', 'autocomplete="current-password"')}</form>
+  <div class="ctr"><button class="btn big" data-a="login">Login</button></div><p class="lk">Don't have an account? <a data-h="#/register">Register</a></p>`;
+V.register = async () => `<h1>Regístrate aquí</h1><form class="pn" id="f">${field('Name', 'nm')}${field('Email', 'em', 'email')}${field('Password', 'pw', 'password')}</form>
+  <div class="ctr"><button class="btn big" data-a="register">Register</button></div><p class="lk">Already have an account? <a data-h="#/login">Login</a></p>`;
+V.aregister = async () => `<h1>Regístrate aquí</h1><form class="pn" id="f">${field('Name', 'nm')}${field('Email', 'em', 'email')}${field('Password', 'pw', 'password')}</form>
+  <div class="ctr"><button class="btn big" data-a="aregister">Register</button></div><p class="lk"><a data-h="#/profile">Volver al perfil</a></p>`;
+V.tickets = async () => {
+  const r = (await api('/users/reservations/my-reservations')).filter(x => x.status === 'active' && x.idEvent);
+  return '<h1>My reservations</h1>' + (r.length ? r.map(x => `<div class="cd"><b>${esc(x.idEvent.name)}</b>${meta('cal', fmt(x.idEvent.date))}${meta('pin', x.idEvent.location)}${meta('tix', x.seats + (x.seats > 1 ? ' seats' : ' seat'))}
+    <div class="ft fr"><button class="btn" data-a="cancel" data-id="${x._id}">Cancel</button></div></div>`).join('') : '<p class="em">Aún no tienes reservaciones.</p>');
+};
+V.profile = async () => {
+  const adm = S.role === 'admin', p = await api(adm ? '/admin/profile' : '/users/profile');
+  return `<p class="pr">${esc(p.email)}</p><div class="pn"><div class="row2"><span>Name: ${esc(p.name)}</span><span>Account status: ${esc(adm ? 'Active' : (p.status || 'active')[0].toUpperCase() + (p.status || 'active').slice(1))}</span></div>
+  ${adm ? '<div class="ctr" style="margin:0"><button class="btn big" data-h="#/aregister">Registra un nuevo admin</button></div>' : ''}
+  <div class="ctr" style="margin:0"><button class="btn big" data-a="out">Logout</button></div></div>`;
+};
+V.dash = async () => {
+  S.ev = await api('/events/get-all-events'); const now = new Date();
+  const up = S.ev.filter(live).length, ca = S.ev.filter(e => e.status === 'cancelled').length, en = S.ev.filter(e => e.status === 'active' && new Date(e.date) < now).length;
+  const rec = [...S.ev].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 2);
+  return `<div class="stats"><div><b>${up}</b>Upcoming events</div><div><b>${ca}</b>Canceled events</div><div><b>${en}</b>Ended events</div></div>
+  <h2 style="margin-top:22px">Recently added</h2>` + (rec.map(e => eventCard(e, 'admin')).join('') || '<p class="em">Todavía no hay eventos.</p>');
+};
+V.aevents = async () => { S.ev = await api('/events/get-all-events'); return '<h1>Eventos creados</h1>' + (S.ev.map(e => eventCard(e, 'admin')).join('') || '<p class="em">Todavía no hay eventos.</p>') };
+const loc = d => { d = new Date(d); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16) };
+V.add = async () => `<h1 style="text-align:left;font-size:15px">+ Create a new event</h1><form class="pn" id="f">${field('Name', 'nm')}${field('Date and hour', 'dt', 'datetime-local')}${field('Place', 'pl')}${field('Capacity', 'cp', 'number', '', 'min="1"')}
+  <label>Description (opcional)<textarea id="ds" rows="2"></textarea></label></form><div class="ctr"><button class="btn big" data-a="create">Create</button></div>`;
+V.edit = async id => {
+  const e = (await api('/events/get-all-events')).find(x => x._id === id); if (!e) return '<p class="em">Evento no encontrado.</p>';
+  return `<h1 style="text-align:left;font-size:15px">Edit event</h1><form class="pn" id="f">${field('Name', 'nm', 'text', e.name)}${field('Date and hour', 'dt', 'datetime-local', loc(e.date))}${field('Place', 'pl', 'text', e.location)}${field('Capacity', 'cp', 'number', e.capacity, 'min="1"')}
+  <label>Description<textarea id="ds" rows="2">${esc(e.description)}</textarea></label>
+  <label>Status<select id="stt"><option value="active" ${e.status === 'active' ? 'selected' : ''}>Active</option><option value="cancelled" ${e.status === 'cancelled' ? 'selected' : ''}>Cancelled</option></select></label></form>
+  <div class="ctr"><button class="btn big" data-a="update" data-id="${e._id}">Save</button></div>`;
+};
+
+// ---------- router ----------
+function navHTML() {
+  const a = S.role === 'admin', h = location.hash || '#/home';
+  const it = a ? [['dash', 'home', 'Home'], ['add', 'add', 'Add event'], ['events', 'cal', 'Events'], ['profile', 'me', 'Profile']]
+    : [['home', 'home', 'Home'], ['events', 'cal', 'Events'], ['tickets', 'tix', 'My tickets'], ['profile', 'me', 'Profile']];
+  return it.map(([r, i, l]) => `<a data-h="#/${r}" class="${h.startsWith('#/' + r) ? 'on' : ''}" tabindex="0">${ic(i)}${l}</a>`).join('');
+}
+async function route() {
+  const [, p = 'home', arg] = (location.hash || '#/home').split('/'), adm = S.role === 'admin';
+  const pub = ['home', 'events', 'login', 'register'], aOnly = ['dash', 'add', 'edit', 'aregister'];
+  if (!S.tk && !pub.includes(p)) return go('#/login');
+  if (S.tk && ['login', 'register'].includes(p)) return go(adm ? '#/dash' : '#/home');
+  if (adm && ['home', 'tickets'].includes(p)) return go('#/dash');
+  if (!adm && aOnly.includes(p)) return go('#/home');
+  const nav = $('#nav'); nav.style.display = ['login', 'register', 'aregister'].includes(p) ? 'none' : 'flex';
+  app.innerHTML = '<p class="em">Cargando…</p>';
+  try { app.innerHTML = await V[p === 'events' && adm ? 'aevents' : p](arg); nav.innerHTML = navHTML(); }
+  catch (e) { app.innerHTML = `<p class="em">${esc(msg(e))}</p>`; nav.innerHTML = navHTML(); }
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+
+// ---------- acciones ----------
+const val = id => ($('#' + id)?.value || '').trim();
+async function submitAuth(kind) {
+  const b = { email: val('em'), password: val('pw') };
+  if (kind !== 'login') b.name = val('nm');
+  if (!b.email || !b.password || (kind !== 'login' && !b.name)) return modal(BAD, { color: 'er' });
+  try {
+    if (kind === 'register') { await api('/users/register', 'POST', b); await modal('¡Cuenta creada con éxito!', { color: 'ok' }); return go('#/login') }
+    if (kind === 'aregister') { await api('/admin/register', 'POST', b); await modal('Admin registrado con éxito', { color: 'ok' }); return go('#/profile') }
+    let r;
+    try { r = await api('/users/login', 'POST', b) }
+    catch (e) { if (e.status === 401) r = await api('/admin/login', 'POST', b); else throw e }  // mismo login para user y admin
+    setTk(r.token); go(S.role === 'admin' ? '#/dash' : '#/home'); route();
+  } catch (e) { modal(e.net || e.status === 403 || e.status === 409 ? msg(e) : BAD, { color: 'er' }) }
+}
+function eventBody() {
+  const b = { name: val('nm'), date: val('dt') && new Date(val('dt')).toISOString(), location: val('pl'), capacity: Number(val('cp')), description: val('ds') };
+  if ($('#stt')) b.status = $('#stt').value; return b;
+}
+const A = {
+  login: () => submitAuth('login'), register: () => submitAuth('register'), aregister: () => submitAuth('aregister'),
+  inc: (_, id) => step(id, 1), dec: (_, id) => step(id, -1),
+  async res(_, id) {
+    if (!S.tk) return go('#/login');
+    if (S.role !== 'user') return modal('Solo las cuentas de usuario pueden reservar.', { color: 'er' });
+    try { await api('/users/reservations/create-reservation', 'POST', { idEvent: id, seats: S.seats[id] || 1 }); S.seats[id] = 1;
+      await modal('¡La reservación se ha hecho con éxito!', { color: 'ok' }); route() } catch (e) { modal(msg(e), { color: 'er' }) }
+  },
+  async cancel(_, id) {
+    if (!await confirmM('¿Estás seguro que deseas cancelar tu reservación?')) return;
+    try { await api('/users/reservations/cancel-reservation/' + id, 'DELETE'); route() } catch (e) { modal(msg(e), { color: 'er' }) }
+  },
+  async out() { if (await confirmM('¿Estás seguro que deseas salir de tu cuenta?')) { setTk(null); go('#/login') } },
+  async create() {
+    const b = eventBody(); if (!b.name || !b.date || !b.location || !(b.capacity > 0)) return modal(BAD, { color: 'er' });
+    try { await api('/admin/events/create-event', 'POST', b); await modal('Evento creado con éxito', { color: 'ok' }); go('#/events') } catch (e) { modal(msg(e), { color: 'er' }) }
+  },
+  async update(_, id) {
+    const b = eventBody(); if (!b.name || !b.date || !b.location || !(b.capacity > 0)) return modal(BAD, { color: 'er' });
+    try { await api('/admin/events/update-event/' + id, 'PUT', b); await modal('Evento actualizado con éxito', { color: 'ok' }); go('#/events') } catch (e) { modal(msg(e), { color: 'er' }) }
+  },
+  edit: (_, id) => go('#/edit/' + id),
+  async del(_, id) {
+    if (!await confirmM('¿Estás seguro que deseas borrar el evento?')) return;
+    try { await api('/admin/events/delete-event/' + id, 'DELETE'); route() } catch (e) { modal(msg(e), { color: 'er' }) }
+  }
+};
+function step(id, d) {
+  const e = S.ev.find(x => x._id === id); if (!e) return;
+  const s = Math.max(1, Math.min(Math.max(e.availableSeats, 1), (S.seats[id] || 1) + d)); S.seats[id] = s; $('#s-' + id).textContent = s;
+}
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('[data-a],[data-h]'); if (!t) return;
+  if (t.dataset.h) return go(t.dataset.h);
+  A[t.dataset.a]?.(t, t.dataset.id);
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.closest('#f') && $('[data-a=login],[data-a=register],[data-a=aregister]')) $('.ctr .btn').click(); if (ev.key === 'Enter' && ev.target.dataset?.h) go(ev.target.dataset.h) });
+document.addEventListener('input', ev => { if (ev.target.id === 'q') { S.q = ev.target.value; $('#lst').innerHTML = listHTML() } });
+route();
+</script>
+</body>
+</html>
+
